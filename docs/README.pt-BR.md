@@ -8,12 +8,13 @@
 [![CI](https://github.com/leandrodaf/barnraise/actions/workflows/ci.yml/badge.svg)](https://github.com/leandrodaf/barnraise/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/leandrodaf/barnraise)](https://github.com/leandrodaf/barnraise/releases/latest)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/leandrodaf/barnraise/badge)](https://scorecard.dev/viewer/?uri=github.com/leandrodaf/barnraise)
+[![Apoie no GitHub](https://img.shields.io/badge/apoie-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/leandrodaf)
 
 O Barnraise é um binário único em Go que toca um projeto de software com agentes de IA, da fila até o commit na main. Ele roda o Claude Code, o Codex e a Gemini CLI pelas CLIs e assinaturas deles e cuida de tudo em volta: qual item vem agora, as etapas de cada item, verificações, revisões, a fila de integração, contas e limites, várias máquinas e segurança.
 
 O nome vem de *barn raising*: os vizinhos levantando um celeiro juntos num dia.
 
-> Estado: 0.2.1. Veja o [CHANGELOG.md](../CHANGELOG.md). Read in English: [README.md](../README.md).
+> Estado: 0.x, com versões frequentes. Veja a [versão mais recente](https://github.com/leandrodaf/barnraise/releases/latest) e o [CHANGELOG.md](../CHANGELOG.md). Read in English: [README.md](../README.md).
 
 Este arquivo está em português porque a regra é a do próprio Barnraise: o que vai para pessoas sai na língua delas. Código, CLI, chaves do yaml, prompts internos e os diagramas ficam em inglês.
 
@@ -368,6 +369,16 @@ Requisitos: Go 1.27 e `git`; para o contrato, o `buf` com `protoc-gen-go`, `prot
 | `python3 scripts/diagrams/build.py` | Desenha os diagramas do README que são gerados (owner, accounts, parts, security, inside) |
 
 Os testes rodam contra git de verdade, NATS embutido e SQLite de verdade, sessões gravadas dos provedores e um provedor falso com roteiro para os testes de ponta a ponta e de cluster. Contribuições: [CONTRIBUTING.md](../CONTRIBUTING.md). Segurança: [SECURITY.md](../SECURITY.md).
+
+## Apoie o projeto
+
+O Barnraise é gratuito e de código aberto, e continua assim. Se ele entrega trabalho para
+você, dá para ajudar a mantê-lo andando:
+
+- **[Apoie no GitHub](https://github.com/sponsors/leandrodaf)**, por mês a partir de **US$ 1**, ou uma vez só.
+- **[Me paga um café](https://buymeacoffee.com/leandrodaf)** com uma doação única.
+
+Uma ⭐ no repositório e uma indicação para um amigo ajudam do mesmo jeito.
 
 ## Licença
 

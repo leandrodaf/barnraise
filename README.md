@@ -8,12 +8,13 @@
 [![CI](https://github.com/leandrodaf/barnraise/actions/workflows/ci.yml/badge.svg)](https://github.com/leandrodaf/barnraise/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/leandrodaf/barnraise)](https://github.com/leandrodaf/barnraise/releases/latest)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/leandrodaf/barnraise/badge)](https://scorecard.dev/viewer/?uri=github.com/leandrodaf/barnraise)
+[![Sponsor on GitHub](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/leandrodaf)
 
 Barnraise is one Go binary that drives a software project with AI coding agents, from the queue to the commit on main. It runs Claude Code, Codex and the Gemini CLI through their own CLIs and subscriptions and takes care of everything around them: which item comes next, the steps each item goes through, checks, reviews, the merge queue, accounts and limits, several machines, and security.
 
 The name comes from "barn raising": neighbours building a barn together in a day.
 
-> Status: 0.2.1. See [CHANGELOG.md](CHANGELOG.md). Leia em português: [docs/README.pt-BR.md](docs/README.pt-BR.md).
+> Status: 0.x, released often. See the [latest release](https://github.com/leandrodaf/barnraise/releases/latest) and [CHANGELOG.md](CHANGELOG.md). Leia em português: [docs/README.pt-BR.md](docs/README.pt-BR.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/home-dark.webp"><img alt="Barnraise home: what needs the owner, what is working now, what was integrated and what is blocked, across two machines" src="docs/img/screenshots/home-light.webp"></picture>
 
@@ -373,6 +374,16 @@ Requirements: Go 1.27 and `git`; for the contract, `buf` with `protoc-gen-go`, `
 | `python3 scripts/diagrams/build.py` | Draws the README diagrams that are generated (owner, accounts, parts, security, inside) |
 
 Tests run against real git, real embedded NATS and SQLite, recorded provider sessions, and a scripted fake provider for the end-to-end and cluster tests. Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Support the project
+
+Barnraise is free and open source, and stays that way. If it ships work for you, you can
+help keep it moving:
+
+- **[Sponsor on GitHub](https://github.com/sponsors/leandrodaf)**, monthly from **$1**, or once.
+- **[Buy me a coffee](https://buymeacoffee.com/leandrodaf)** with a one-time donation.
+
+A ⭐ on the repository and a word to a friend help just as much.
 
 ## License
 
