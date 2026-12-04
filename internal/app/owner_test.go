@@ -568,3 +568,22 @@ func TestRedoAnswersTheItemsOpenQuestions(t *testing.T) {
 		t.Fatal("another item's question was closed")
 	}
 }
+
+// A redo cannot move an item from under a session on another machine, which
+// it cannot stop: the owner is told who works on it and where.
+func TestRedoWaitsForASessionOnAnotherMachine(t *testing.T) {
+	e := newEnv(t)
+	it := e.ready("simple", "x", "x")
+	e.start(it.ID)
+	e.mutate(it.ID, func(x *domain.Item) { x.Claim = &domain.Claim{Machine: "dma", Agent: "implementer-dma-2"} })
+	_, err := e.svc.Redo(e.ctx, "demo", owner(), it.ID, "implement", "")
+	wantErr(t, err, ErrConflict)
+	if !strings.Contains(err.Error(), "implementer-dma-2 on dma") {
+		t.Fatalf("the owner is told who and where: %v", err)
+	}
+	// A machine's lease with no agent on it does not hold the redo.
+	e.mutate(it.ID, func(x *domain.Item) { x.Claim = &domain.Claim{Machine: "dma"} })
+	if _, err := e.svc.Redo(e.ctx, "demo", owner(), it.ID, "implement", ""); err != nil {
+		t.Fatal(err)
+	}
+}

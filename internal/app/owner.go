@@ -556,6 +556,12 @@ func (s *Service) Redo(ctx context.Context, project string, a Actor, id, step, w
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
+	// A session on another machine cannot be stopped from here: moving its
+	// item to another step under it refused its delivery twice and left a
+	// change on the branch nobody reviewed (nobira I-92).
+	if x := p.Snapshot().Items[id]; x != nil && x.Claim != nil && x.Claim.Agent != "" && x.Claim.Machine != s.d.Machine {
+		return nil, fmt.Errorf("%w: %s on %s is working on %s at %s; wait for its delivery, or stop it there first", ErrConflict, x.Claim.Agent, x.Claim.Machine, id, x.Step)
+	}
 	s.stopItemSessions(id)
 	head := s.itemHead(ctx, p, id)
 	it, err := s.mutateItem(ctx, p, id, domain.EvItemRedo, actorName(a), func(x *domain.Item) error {
