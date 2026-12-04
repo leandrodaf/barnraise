@@ -449,3 +449,22 @@ func TestReadyItemWithAClaimIsNotLost(t *testing.T) {
 		t.Fatalf("m2's next work %+v %v", b, err)
 	}
 }
+
+// An item parked behind another one, with no agent on it, holds no files: a
+// ready item on the same files starts (nobira's I-3 and I-50 waited for days
+// behind I-43, which waited for I-4).
+func TestAParkedItemHoldsNoFiles(t *testing.T) {
+	e := newEnv(t)
+	first := e.create(NewItem{Title: "first", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"other.gd"}}})
+	parked := e.create(NewItem{Title: "parked", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"agenda.gd"}}})
+	e.mutate(parked.ID, func(x *domain.Item) {
+		x.Status, x.Step, x.Deps, x.Claim = domain.StatusInProgress, "check", []string{first.ID}, nil
+	})
+	ready := e.create(NewItem{Title: "ready", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"agenda.gd"}}})
+	// The one it waits for is on another machine's step, files of its own.
+	e.mutate(first.ID, func(x *domain.Item) { x.Status, x.Step = domain.StatusInProgress, "check" })
+	got, err := e.svc.NextWork(e.ctx, "demo", Slot{Agent: "implementer-2", Role: "implementer"})
+	if err != nil || got.Item.ID != ready.ID {
+		t.Fatalf("got %v %v, want %s to start beside the parked %s", got, err, ready.ID, parked.ID)
+	}
+}

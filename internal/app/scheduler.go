@@ -261,9 +261,19 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 	}
 	var inProgressFiles []held
 	for _, it := range items {
-		if it.Status == domain.StatusInProgress || it.Status == domain.StatusQueued {
-			inProgressFiles = append(inProgressFiles, held{it, p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it))})
+		if it.Status != domain.StatusInProgress && it.Status != domain.StatusQueued {
+			continue
 		}
+		// An item parked behind another one (its dependencies or a collision
+		// have not landed) and with no agent on it holds no files: nobira's
+		// ready items waited for days behind items that themselves waited for
+		// a third. If both end up changing the same lines, the collision check
+		// orders them then.
+		if it.Status == domain.StatusInProgress && it.Claim == nil && (len(it.CollisionWaits) > 0 ||
+			!it.DepsSatisfied(func(id string) *domain.Item { return p.state.Items[id] })) {
+			continue
+		}
+		inProgressFiles = append(inProgressFiles, held{it, p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it))})
 	}
 	byLane := map[domain.Lane][]*domain.Item{}
 	hasP0 := false
