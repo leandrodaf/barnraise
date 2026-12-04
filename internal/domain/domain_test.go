@@ -414,6 +414,7 @@ func TestPolicy(t *testing.T) {
 	p := DefaultPolicy()
 	p.Home = "/home/u"
 	p.Worktree = "/w/I-1"
+	p.LockExisting = []string{"**/*_test.go"} // a project's policy.lock_existing
 	exists := func(rel string) bool { return rel == "app/CardsTest_test.go" || rel == "app/x_test.go" }
 	deny := []ToolCall{
 		{Tool: "Write", Paths: []string{".github/workflows/ci.yml"}, Write: true},

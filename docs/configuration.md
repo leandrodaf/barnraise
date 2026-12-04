@@ -467,7 +467,7 @@ Extra rules appended to the built-in policy that the PreToolUse hook and the dae
 | Key | Meaning |
 | --- | --- |
 | `deny_write` | Globs relative to the worktree that agents may never write |
-| `lock_existing` | Globs whose existing files cannot change (tests, reference images, check scripts); new files can be added |
+| `lock_existing` | Globs whose existing files cannot change (a check script, reference images); new files can be added. None by default: an agent may change a test its item is about, and the review judges it |
 | `deny_read` | Absolute or `~` globs agents may never read |
 | `deny_commands` | Regular expressions of shell commands to block |
 | `allow_hosts` | Extra hosts for the sandbox's and the egress proxy's network allow list; also method/host/path rules (below) |

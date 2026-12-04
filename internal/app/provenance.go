@@ -258,7 +258,10 @@ func (s *Service) TrustOnLoad(ctx context.Context, project string) error {
 	if err != nil {
 		return err
 	}
-	if ch := rec.Diff(cur); len(ch) > 0 {
+	// What main holds came through the merge queue: the same rule a
+	// session's check applies (rootOffMain). Without it every restart after
+	// a merge that touched barnraise.yaml or .barnraise/ raised a mismatch.
+	if ch := s.rootOffMain(ctx, p, rec.Diff(cur)); len(ch) > 0 {
 		s.trustMismatch(ctx, p, "", "root", ch, rootFix(p.Name))
 	}
 	return nil
@@ -413,10 +416,11 @@ func (s *Service) provenanceProblems(ctx context.Context, p *Project, itemID str
 
 // rootOffMain drops the root changes whose file is now main's: the content
 // the main branch holds, or the one of the commit the root has checked out
-// when that commit is on main. Agents cannot change barnraise.yaml or
-// .barnraise/ (the hooks block it), so main's version came through the
-// owner, the same rule worktreeChanges applies to the worktrees' files. A
-// root that pulled main (or has not pulled it yet) is not refused for that;
+// when that commit is on main. Agents cannot change .barnraise/ (the hooks
+// block it); they may change barnraise.yaml, but the check step sends back
+// any change to its owner-only sections (ownerConfigChanges). So main's
+// version came through the owner or the merge queue, the same rule
+// worktreeChanges applies to the worktrees' files. A root that pulled main (or has not pulled it yet) is not refused for that;
 // a file edited by hand, or committed on a branch main does not hold, is.
 func (s *Service) rootOffMain(ctx context.Context, p *Project, ch []domain.TrustChange) []domain.TrustChange {
 	g := p.Ports().Git
@@ -673,4 +677,30 @@ func (s *Service) itemDirs(p *Project, itemID string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ConfigFollowsMain reports whether the root's barnraise.yaml changed since
+// it was last trusted to a version main holds (the owner pulled a merge that
+// changed it): the daemon then reads it again by itself, instead of the new
+// settings waiting for a restart and a `barnraise trust`.
+func (s *Service) ConfigFollowsMain(ctx context.Context, project string) bool {
+	p, err := s.Project(project)
+	if err != nil {
+		return false
+	}
+	rec, ok, err := s.recordedRoot(ctx, p)
+	if err != nil || !ok {
+		return false
+	}
+	cur, err := RootManifest(p.Cfg().Root)
+	if err != nil {
+		return false
+	}
+	var ch []domain.TrustChange
+	for _, c := range rec.Diff(cur) {
+		if c.Path == rootConfigFile {
+			ch = append(ch, c)
+		}
+	}
+	return len(ch) > 0 && len(s.rootOffMain(ctx, p, ch)) == 0
 }

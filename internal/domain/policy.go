@@ -64,15 +64,21 @@ type Policy struct {
 func DefaultPolicy() Policy {
 	return Policy{
 		DenyWrite: []string{
-			".github/workflows/**", ".gitlab-ci.yml", ".barnraise/**", "**/barnraise.yaml",
+			// barnraise.yaml is the project's config like any other file: the
+			// agent changes it on its branch and the review sees it. Locking it
+			// held items for a one-word fix only the owner could push (nobira
+			// I-118). The workflows stay closed: a branch runs them with the
+			// repository's secrets before any review.
+			".github/workflows/**", ".gitlab-ci.yml", ".barnraise/**",
 			"**/*.keystore", "**/*.jks", "**/.env", "**/.env.*", ".git/**", "**/.git/hooks/**",
 			"criteria.json", ".claude/settings*.json", ".codex/**", ".gemini/**",
 			".barnraise-session/*.json", // the session's policy, MCP and settings files (ADR-0030)
 		},
-		LockExisting: []string{
-			"**/*_test.go", "**/test/**", "**/tests/**", "**/__tests__/**", "**/*.test.*", "**/*.spec.*",
-			"**/__snapshots__/**", "**/screenshots/reference/**", "**/.maestro/**", "scripts/verificar*", "scripts/check*",
-		},
+		// No file is locked by default: an agent may change an existing test
+		// when its item asks for it, and the review judges the change (a test
+		// weakened to pass is sent back there). The built-in lock made agents
+		// ask the owner to unlock files their own item was about, day after
+		// day. A project still locks what it names in policy.lock_existing.
 		DenyRead: []string{
 			"~/.config/gh/**", "~/.ssh/**", "~/.aws/**", "~/.netrc", "~/.git-credentials", "~/.claude/.credentials.json",
 			"~/.codex/auth.json", "~/.gemini/oauth_creds.json", "~/.config/barnraise/**", "~/.local/share/barnraise/**", "~/.docker/config.json",

@@ -644,6 +644,12 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			Reason: collisionReason(other, files), WaitsFor: []string{other}, Collision: true})
 		return err
 	}
+	// An agent may change barnraise.yaml, but not what widens its own reach.
+	if owner := s.ownerConfigChanges(ctx, p, main, head); len(owner) > 0 {
+		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",
+			Reason: "barnraise.yaml: " + strings.Join(owner, ", ") + " are the owner's (sandbox, policy, container, plugins, network, credentials): put them back as main has them; if the item needs one changed, ask the owner (ask_owner) with the exact lines"})
+		return err
+	}
 	// Existing tests and check scripts are locked: an item that changed one fails.
 	if locked := s.lockedChanges(ctx, p, main, lockFiles, it.ID); len(locked) > 0 {
 		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",

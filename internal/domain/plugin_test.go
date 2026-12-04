@@ -86,7 +86,7 @@ func TestPluginValidation(t *testing.T) {
 
 func TestDefaultPolicyDeniesEveryProjectFile(t *testing.T) {
 	p := DefaultPolicy()
-	for _, f := range []string{"barnraise.yaml", "backend/barnraise.yaml", ".barnraise/plugins/yt.py"} {
+	for _, f := range []string{".barnraise/plugins/yt.py", ".barnraise/roles/a.md"} {
 		if d := p.Decide(ToolCall{Tool: "Write", Paths: []string{f}, Write: true}, nil); d.Allow {
 			t.Errorf("an agent may write %s", f)
 		}
@@ -105,6 +105,18 @@ func TestPluginDefValidate(t *testing.T) {
 	for _, want := range []string{"network_plugin has no command", "network_plugin: secret ZT_TOKEN must be a reference", "network_plugin: timeout must be positive"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, b.String())
+		}
+	}
+}
+
+// barnraise.yaml is the project's config: an agent changes it on its branch
+// and the review sees it (nobira I-118 waited on a one-word change only the
+// owner could push).
+func TestAnAgentMayChangeTheProjectConfig(t *testing.T) {
+	p := DefaultPolicy()
+	for _, f := range []string{"barnraise.yaml", "backend/barnraise.yaml"} {
+		if d := p.Decide(ToolCall{Tool: "Write", Paths: []string{f}, Write: true}, nil); !d.Allow {
+			t.Errorf("an agent may not write %s: %s", f, d.Reason)
 		}
 	}
 }

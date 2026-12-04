@@ -65,6 +65,7 @@ func TestShellWritesAndReads(t *testing.T) {
 func TestPolicyDecideRules(t *testing.T) {
 	p := DefaultPolicy()
 	p.Home, p.Worktree = "/home/u", "/w/I-1"
+	p.LockExisting = []string{"**/*_test.go"} // a project's policy.lock_existing
 	exists := func(rel string) bool { return rel == "app/x_test.go" }
 	cases := []struct {
 		c    ToolCall
@@ -74,7 +75,8 @@ func TestPolicyDecideRules(t *testing.T) {
 		{ToolCall{Tool: "Read", Paths: []string{"~/.ssh/id_rsa"}}, "deny_read"},
 		{ToolCall{Tool: "Read", Paths: []string{"keys/release.jks"}}, "deny_read"},
 		{ToolCall{Tool: "Write", Paths: []string{"/tmp/x"}, Write: true}, ""},
-		{ToolCall{Tool: "Write", Paths: []string{"barnraise.yaml"}, Write: true}, "deny_write"},
+		{ToolCall{Tool: "Write", Paths: []string{"barnraise.yaml"}, Write: true}, ""},
+		{ToolCall{Tool: "Write", Paths: []string{".github/workflows/ci.yml"}, Write: true}, "deny_write"},
 		{ToolCall{Tool: "Edit", Paths: []string{"app/x_test.go"}, Write: true}, "locked_existing"},
 		{ToolCall{Tool: "Bash", Command: "sudo ls"}, "deny_command"},
 		{ToolCall{Tool: "Bash", Command: "git push --force origin main"}, "deny_command"},

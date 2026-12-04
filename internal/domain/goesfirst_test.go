@@ -54,11 +54,11 @@ func TestGrantedDenyWriteFiles(t *testing.T) {
 	if edit("scripts/etapas-por-caminho").Allow {
 		t.Fatal("the project's deny_write holds without a grant")
 	}
-	pol.Granted = []string{"scripts/etapas-por-caminho", "barnraise.yaml", ".github/workflows/ci.yml"}
+	pol.Granted = []string{"scripts/etapas-por-caminho", ".barnraise/roles/a.md", ".github/workflows/ci.yml"}
 	if !edit("scripts/etapas-por-caminho").Allow {
 		t.Fatal("the owner's grant opens the project's own file")
 	}
-	if edit("barnraise.yaml").Allow || edit(".github/workflows/ci.yml").Allow {
+	if edit(".barnraise/roles/a.md").Allow || edit(".github/workflows/ci.yml").Allow {
 		t.Fatal("Barnraise's fixed paths stay denied whatever is granted")
 	}
 	if Grantable(nil, "x") || !Grantable([]string{"x"}, "x") || Grantable([]string{".barnraise/a"}, ".barnraise/a") {

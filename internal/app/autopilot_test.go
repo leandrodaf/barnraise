@@ -18,7 +18,7 @@ func suggestion(option, note string) string {
 
 func autopilotEnv(t *testing.T, replies func(AdviceRequest) string) (*env, *scriptedAdvisor) {
 	t.Helper()
-	e := newEnv(t)
+	e := newEnv(t, withProjectLocks())
 	adv := &scriptedAdvisor{replies: replies}
 	pp := *e.p.Ports()
 	pp.Advisor = adv

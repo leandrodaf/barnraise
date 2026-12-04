@@ -49,6 +49,10 @@ type Deps struct {
 	// ResolveSecret turns a secret reference (keychain:…, env:…) into its
 	// value; optional. Used for the environment of the owner's MCP servers.
 	ResolveSecret func(ref string) (string, error)
+	// OwnerSections names the owner-only sections that differ between two
+	// versions of a barnraise.yaml (config.OwnerSectionChanges); optional:
+	// without it a branch's barnraise.yaml is not checked.
+	OwnerSections func(before, after []byte) []string
 	// MCP finds this machine's MCP servers in Claude's configuration and
 	// tests them (optional: without it agents get barnraise.yaml's only).
 	MCP       ports.MCPCatalog

@@ -222,6 +222,7 @@ func testClient(t *testing.T, worktree string) (*client, *[]ports.ProviderEvent)
 	pol := domain.DefaultPolicy()
 	pol.Home = t.TempDir()
 	pol.Worktree = worktree
+	pol.LockExisting = []string{"**/*_test.go"} // a project's policy.lock_existing
 	var evs []ports.ProviderEvent
 	c := newClient(provcommon.DefaultCommand, pol, func(rel string) bool { return rel == "x_test.go" }, ports.SessionSpec{Workdir: worktree}, false, provcommon.MinimalEnv(), func(e ports.ProviderEvent) { evs = append(evs, e) })
 	return c, &evs

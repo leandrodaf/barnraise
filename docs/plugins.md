@@ -323,7 +323,7 @@ The spans are sent as OTLP/HTTP JSON, written with the standard library from the
 
 ## Security
 
-Plugins run as the daemon's user, so they are the owner's: agents cannot add or change them. The network plugin lives in `daemon.yaml` (0600, in the config dir), which no agent can reach. `barnraise.yaml` (the root one and every part's) and `.barnraise/**` are in the built-in `deny_write`, and a plugin program at another path inside the repository is added to `deny_write` when the file is compiled. Keep repository plugins in `.barnraise/plugins/`. See [security.md](security.md#13-plugins-are-the-owners).
+Plugins run as the daemon's user, so they are the owner's: agents cannot add or change them. The network plugin lives in `daemon.yaml` (0600, in the config dir), which no agent can reach. `.barnraise/**` is in the built-in `deny_write`; an agent may change `barnraise.yaml`, but the check step sends back any change to its `plugins` section (and the other owner-only ones), and a plugin program at another path inside the repository is added to `deny_write` when the file is compiled. Keep repository plugins in `.barnraise/plugins/`. See [security.md](security.md#13-plugins-are-the-owners).
 
 ## Not in version 1
 

@@ -203,6 +203,7 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 		Machine: df.Machine, Version: version, BuildTime: selfBuild().Time, SelfUpdate: os.Getenv("BARNRAISE_NO_SELF_UPDATE") == "", DataDir: d.dataDir, SocketPath: paths.Socket(), BinaryPath: exe,
 		Notifier: d.notifier(), Blobs: blobsOrNil(d.blobs), Host: sysinfo.NewHost(),
 		ResolveSecret: func(ref string) (string, error) { return notify.SecretRef(d.secrets, ref) },
+		OwnerSections: config.OwnerSectionChanges,
 		MCP:           mcpcatalog.New(),
 		Isolation:     d.isolation(exe),
 		Cloner:        reflink.New(),
@@ -243,6 +244,7 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 	go d.forwardWebhooks(ctx)
 	go d.forwardHooks(ctx)
 	go d.reindexOnIntegration(ctx)
+	go d.reloadConfigOnMain(ctx)
 	go d.watchDaemonFile(ctx)
 	go d.serveRemoteChecks(ctx)
 	d.stopSelf = stopSelf
@@ -703,6 +705,32 @@ func (d *daemon) addProject(ctx context.Context, root, note string) error {
 	d.log.Info("project loaded", "project", cfg.Name, "root", root, "template", cfg.Template, "tracker", cfg.Tracker.Type)
 	d.svc.Runtime().Poke()
 	return nil
+}
+
+// reloadConfigOnMain reads a project's barnraise.yaml again once the root
+// holds a newer version that main has (the owner pulled a merge that changed
+// it, an agent's change included): the new checks and flows apply without a
+// restart. A file edited by hand is not main's and still waits for the owner.
+func (d *daemon) reloadConfigOnMain(ctx context.Context) {
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		for _, name := range d.svc.Projects() {
+			if !d.svc.ConfigFollowsMain(ctx, name) {
+				continue
+			}
+			if err := d.reloadProject(ctx, name); err != nil {
+				d.log.Warn("barnraise.yaml changed on main; not read again", "project", name, "err", err)
+				continue
+			}
+			d.log.Info("barnraise.yaml changed on main; read again", "project", name)
+		}
+	}
 }
 
 func (d *daemon) reloadProject(ctx context.Context, project string) error {

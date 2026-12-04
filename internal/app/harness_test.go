@@ -96,6 +96,14 @@ type opt func(*envOpts)
 func withGit() opt                              { return func(o *envOpts) { o.git = true } }
 func withFakeGit(g *testkit.FakeGit) opt        { return func(o *envOpts) { o.fakeGit = g } }
 func withCfg(f func(*domain.ProjectConfig)) opt { return func(o *envOpts) { o.cfg = append(o.cfg, f) } }
+
+// withProjectLocks gives the project the tests lock Barnraise no longer sets
+// by default (policy.lock_existing in its barnraise.yaml).
+func withProjectLocks() opt {
+	return withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.LockExisting = append(c.Policy.LockExisting, "**/*_test.go", "**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*")
+	})
+}
 func withMachine(m string) opt                  { return func(o *envOpts) { o.machine = m } }
 func withStore(s *testkit.Store) opt            { return func(o *envOpts) { o.store = s } }
 func withBackend(b *testkit.ArbiterBackend) opt { return func(o *envOpts) { o.backend = b } }

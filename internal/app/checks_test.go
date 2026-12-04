@@ -319,7 +319,7 @@ func TestCheckReportsToTheCodeHost(t *testing.T) {
 }
 
 func TestLockedExistingTests(t *testing.T) {
-	e := newEnv(t, withGit(), withFiles(map[string]string{"README.md": "# demo\n", "tests/a_test.sh": "exit 0\n"}))
+	e := newEnv(t, withGit(), withFiles(map[string]string{"README.md": "# demo\n", "tests/a_test.sh": "exit 0\n"}), withProjectLocks())
 	it := e.ready("simple", "touch a test", "x")
 	e.next("implementer", it.ID)
 	e.workspace(it.ID, map[string]string{"tests/a_test.sh": "exit 0 # weakened\n", "tests/new_test.sh": "exit 0\n", "app.go": "package app\n"})
@@ -743,7 +743,7 @@ func TestItemContinuesOnAnExistingBranch(t *testing.T) {
 // holds as main has it, is no change. I-56 was sent back four times for
 // three such files.
 func TestLockedTestsCountOnlyWhatTheBranchChanges(t *testing.T) {
-	e := newEnv(t, withGit(), withFiles(map[string]string{"README.md": "# demo\n", "tests/a_test.sh": "exit 0\n"}))
+	e := newEnv(t, withGit(), withFiles(map[string]string{"README.md": "# demo\n", "tests/a_test.sh": "exit 0\n"}), withProjectLocks())
 	it := e.ready("simple", "keep the lock fair", "x")
 	e.next("implementer", it.ID)
 	// main moves on: a new test arrives there after the branch started.
