@@ -110,7 +110,7 @@ func (s *Service) Context(ctx context.Context, project string, a Actor, id strin
 			syms, _ := s.d.Knowledge.Symbols(ctx, p.Name, f)
 			for _, sy := range syms {
 				line := fmt.Sprintf("- %s:%d %s", sy.File, sy.Line, def(sy.Signature, sy.Name))
-				if g := s.d.Knowledge.Graph(); g != nil {
+				if g := s.callGraph(p); g != nil {
 					if callers := g.Callers(sy.Name); len(callers) > 0 {
 						if len(callers) > 5 {
 							callers = callers[:5]

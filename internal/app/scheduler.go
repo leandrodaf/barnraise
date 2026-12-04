@@ -569,11 +569,7 @@ func (s *Service) validBeforeStart(ctx context.Context, p *Project, it *domain.I
 		return true
 	}
 	ch := domain.Change{Kind: "integration", Cause: "main " + short(main), Commit: main, Files: files}
-	var graph domain.CallGraph
-	if s.d.Knowledge != nil {
-		graph = s.d.Knowledge.Graph()
-	}
-	if len(domain.FindImpacted(ch, []*domain.Item{it}, graph)) == 0 {
+	if len(domain.FindImpacted(ch, []*domain.Item{it}, s.callGraph(p))) == 0 {
 		_, _ = s.mutateItem(ctx, p, it.ID, domain.EvItemRevalidated, "barnraise", func(x *domain.Item) error {
 			x.Anchors.Base = main
 			x.ValidatedAt = s.d.Clock.Now().UTC()

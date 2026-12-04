@@ -46,11 +46,7 @@ func (s *Service) revalidateAsync(p *Project, ch domain.Change) {
 
 func (s *Service) revalidate(ctx context.Context, p *Project, ch domain.Change) (RevalidateResult, error) {
 	snap := p.Snapshot()
-	var graph domain.CallGraph
-	if s.d.Knowledge != nil {
-		graph = s.d.Knowledge.Graph()
-	}
-	cands := domain.FindImpacted(ch, snap.ItemList(), graph)
+	cands := domain.FindImpacted(ch, snap.ItemList(), s.callGraph(p))
 	res := RevalidateResult{Candidates: cands}
 	if len(cands) == 0 {
 		return res, nil

@@ -344,6 +344,22 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 
 // fileGraph is the project's code graph between files, nil when the
 // knowledge index has none.
+// callGraph is the project's own call graph when the index offers one: the
+// whole index's graph looks a file up across every project, a full scan per
+// file, and the check before an item starts did that for every file main
+// changed since its base, holding the daemon's loop for minutes (nobira).
+func (s *Service) callGraph(p *Project) domain.CallGraph {
+	if s.d.Knowledge == nil {
+		return nil
+	}
+	if scoped, ok := s.d.Knowledge.(interface {
+		GraphFor(project string) domain.CallGraph
+	}); ok {
+		return scoped.GraphFor(p.Name)
+	}
+	return s.d.Knowledge.Graph()
+}
+
 func (s *Service) fileGraph(p *Project) domain.FileGraph {
 	scoped, ok := s.d.Knowledge.(interface {
 		GraphFor(project string) domain.CallGraph
