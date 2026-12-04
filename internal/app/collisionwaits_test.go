@@ -145,3 +145,27 @@ func TestCollisionNeverWaitsInACycle(t *testing.T) {
 		t.Fatal("no cycle: the repair waits for the one that goes first")
 	}
 }
+
+// A collision only in the project's shared files (a generated contract every
+// item rewrites) does not make an item wait: the merge queue settles it.
+// nobira I-92, I-52 and I-46 waited five days behind I-4 for
+// mobile/src/api/gerado/contrato.ts, listed in scheduling.shared_files.
+func TestCollisionInSharedFilesDoesNotWait(t *testing.T) {
+	g := &testkit.FakeGit{Collide: map[string][]string{"*": {"gen/contract.ts"}}}
+	e := newEnv(t, withFakeGit(g), withCfg(func(c *domain.ProjectConfig) { c.Scheduling.SharedFiles = []string{"gen/**"} }))
+	older := e.ready("simple", "older", "x")
+	later := e.ready("simple", "later", "x")
+	e.p.mu.Lock()
+	for _, id := range []string{older.ID, later.ID} {
+		it := e.p.state.Items[id]
+		it.Status, it.Branch = domain.StatusInProgress, "barnraise/"+id
+	}
+	e.p.mu.Unlock()
+	if other, files := e.svc.olderCollision(e.ctx, e.p, e.p.Snapshot().Items[later.ID], "head", []string{"gen/contract.ts"}); other != "" {
+		t.Fatalf("waits for %s over the shared %v", other, files)
+	}
+	g.Collide = map[string][]string{"*": {"gen/contract.ts", "src/a.ts"}}
+	if other, files := e.svc.olderCollision(e.ctx, e.p, e.p.Snapshot().Items[later.ID], "head", []string{"gen/contract.ts", "src/a.ts"}); other != older.ID || len(files) != 1 || files[0] != "src/a.ts" {
+		t.Fatalf("a collision in code still waits, on the code alone: %s %v", other, files)
+	}
+}

@@ -17,7 +17,10 @@ import (
 // goes first and this one waits for it, instead of both
 // going on and the later one being sent back round after round to resolve
 // against each new state of the other (one-more-bastion I-124 lost hours
-// to items that kept changing its files). Mechanical conflicts do not count.
+// to items that kept changing its files). Mechanical conflicts do not count,
+// nor do the project's shared files (scheduling.shared_files): the merge
+// queue settles those, and waiting on a generated contract every item
+// rewrites held nobira I-92, I-52 and I-46 behind I-4 for five days.
 func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Item, head string, files []string) (string, []string) {
 	col, ok := p.Ports().Git.(ports.Collider)
 	if !ok || head == "" || len(files) == 0 {
@@ -44,7 +47,7 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 	for _, o := range others {
 		for _, ref := range []string{o.Branch, "origin/" + o.Branch} {
 			if left, err := col.Collisions(ctx, ref, head); err == nil {
-				if left = codeOnly(left); len(left) > 0 {
+				if left = p.Cfg().Scheduling.Exclusive(codeOnly(left)); len(left) > 0 {
 					return o.ID, left
 				}
 				break
