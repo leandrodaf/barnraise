@@ -40,8 +40,10 @@ type Index struct {
 	mmu   sync.Mutex
 
 	// links caches, by project, the files linked by calls (FileNeighbors):
-	// built once by one aggregate query, dropped when the project reindexes.
-	links sync.Map // project -> *fileLinks
+	// built by one aggregate query at the end of a reindex, or in the
+	// background on first use; never on the caller's goroutine.
+	links   sync.Map // project -> *fileLinks
+	loading sync.Map // project -> true while its links are being read
 }
 
 var _ ports.Knowledge = (*Index)(nil)

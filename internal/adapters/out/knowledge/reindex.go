@@ -65,8 +65,9 @@ type fileWork struct {
 // deleted from the index); otherwise the whole tree is walked and files
 // whose sha256 did not change are skipped. Rows record the commit.
 func (ix *Index) Reindex(ctx context.Context, project, root, commit string, changed []string) error {
-	// The file links of the code graph are read again after this.
-	defer ix.links.Delete(project)
+	// The file links of the code graph are read again after this, here:
+	// a reindex already runs apart from the daemon's loop.
+	defer func() { ix.links.Store(project, ix.readFileLinks(project)) }()
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return err

@@ -649,11 +649,26 @@ func (g graph) FileNeighbors(file string, limit int) []string {
 	return out
 }
 
-// fileLinks reads (or returns the kept) file links of a project.
+// fileLinks returns the kept file links of a project. When none are kept
+// yet it starts reading them in the background and returns none for now:
+// the query takes minutes on a large project (nobira), and it ran on the
+// daemon's loop while a session started, which stopped the machine's
+// heartbeat until the cluster called it out.
 func (ix *Index) fileLinks(project string) *fileLinks {
 	if v, ok := ix.links.Load(project); ok {
 		return v.(*fileLinks)
 	}
+	if _, busy := ix.loading.LoadOrStore(project, true); !busy {
+		go func() {
+			defer ix.loading.Delete(project)
+			ix.links.Store(project, ix.readFileLinks(project))
+		}()
+	}
+	return &fileLinks{by: map[string][]string{}}
+}
+
+// readFileLinks runs the query behind fileLinks.
+func (ix *Index) readFileLinks(project string) *fileLinks {
 	l := &fileLinks{by: map[string][]string{}}
 	q := `WITH rare AS (
 		SELECT short FROM symbols WHERE project = ? GROUP BY short HAVING COUNT(DISTINCT file) <= ?
@@ -698,7 +713,6 @@ func (ix *Index) fileLinks(project string) *fileLinks {
 			l.by[f] = list
 		}
 	}
-	ix.links.Store(project, l)
 	return l
 }
 

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/adapters/out/sqlite"
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -103,5 +104,16 @@ func TestFileNeighborsThroughCalls(t *testing.T) {
 	}
 	if got := g.FileNeighbors("lodge_catalog.gd", 10); strings.Join(got, ",") != "pixel_ui.gd" {
 		t.Fatalf("neighbors of lodge_catalog.gd: %v (the common _ready links nothing)", got)
+	}
+	// Not kept yet (a daemon that just started): the caller gets none at
+	// once, never waiting for the query, and they come in the background.
+	ix.links.Delete("demo")
+	_ = g.FileNeighbors("pixel_ui.gd", 10)
+	deadline := time.Now().Add(5 * time.Second)
+	for strings.Join(g.FileNeighbors("pixel_ui.gd", 10), ",") != "field_hud.gd,lodge_catalog.gd" {
+		if time.Now().After(deadline) {
+			t.Fatal("the links are read in the background")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
