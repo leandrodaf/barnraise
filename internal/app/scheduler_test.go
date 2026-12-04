@@ -458,7 +458,8 @@ func TestAParkedItemHoldsNoFiles(t *testing.T) {
 	first := e.create(NewItem{Title: "first", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"other.gd"}}})
 	parked := e.create(NewItem{Title: "parked", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"agenda.gd"}}})
 	e.mutate(parked.ID, func(x *domain.Item) {
-		x.Status, x.Step, x.Deps, x.Claim = domain.StatusInProgress, "check", []string{first.ID}, nil
+		// A machine keeps its lease on it, but no agent works on it.
+		x.Status, x.Step, x.Deps, x.Claim = domain.StatusInProgress, "check", []string{first.ID}, &domain.Claim{Machine: "m2"}
 	})
 	ready := e.create(NewItem{Title: "ready", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"agenda.gd"}}})
 	// The one it waits for is on another machine's step, files of its own.

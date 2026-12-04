@@ -265,11 +265,11 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 			continue
 		}
 		// An item parked behind another one (its dependencies or a collision
-		// have not landed) and with no agent on it holds no files: nobira's
+		// have not landed) and with no agent on it (a machine's lease is not an agent) holds no files: nobira's
 		// ready items waited for days behind items that themselves waited for
 		// a third. If both end up changing the same lines, the collision check
 		// orders them then.
-		if it.Status == domain.StatusInProgress && it.Claim == nil && (len(it.CollisionWaits) > 0 ||
+		if it.Status == domain.StatusInProgress && (it.Claim == nil || it.Claim.Agent == "") && (len(it.CollisionWaits) > 0 ||
 			!it.DepsSatisfied(func(id string) *domain.Item { return p.state.Items[id] })) {
 			continue
 		}
