@@ -63,6 +63,26 @@ func newTrustState(binary string) *trustState {
 	return t
 }
 
+// AcceptInstalledBinary takes the binary on disk as the trusted one. The
+// daemon calls it when it found a newer Barnraise installed over itself and
+// is waiting for the work in flight to restart on it: until then that
+// binary already runs the hooks, and refusing every session as a changed
+// binary only raised a false alarm on each project and stopped the work the
+// restart waits for.
+func (s *Service) AcceptInstalledBinary() {
+	t := s.trust
+	if t == nil || t.binaryPath == "" {
+		return
+	}
+	sum, err := fileSHA(t.binaryPath)
+	if err != nil {
+		return
+	}
+	t.mu.Lock()
+	t.binary = sum
+	t.mu.Unlock()
+}
+
 // fileSHA is the hex SHA-256 of a file.
 func fileSHA(path string) (string, error) {
 	f, err := os.Open(path)
@@ -519,17 +539,20 @@ func (t *trustState) mainFile(ctx context.Context, g ports.Git, rev, path string
 }
 
 func (t *trustState) binaryProblem() *TrustProblem {
-	if t.binary == "" {
+	t.mu.Lock()
+	want := t.binary
+	t.mu.Unlock()
+	if want == "" {
 		return nil
 	}
 	got, err := fileSHA(t.binaryPath)
 	if err != nil {
 		got = "unreadable: " + err.Error()
 	}
-	if got == t.binary {
+	if got == want {
 		return nil
 	}
-	return &TrustProblem{Scope: "binary", Changes: []domain.TrustChange{{Path: t.binaryPath, Kind: "changed", Want: t.binary, Got: got}},
+	return &TrustProblem{Scope: "binary", Changes: []domain.TrustChange{{Path: t.binaryPath, Kind: "changed", Want: want, Got: got}},
 		Fix: "the barnraise binary on disk is not the one this daemon runs: restart the daemon (barnraise down, then barnraise up) after checking where the new binary came from"}
 }
 

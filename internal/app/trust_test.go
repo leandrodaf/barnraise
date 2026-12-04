@@ -259,6 +259,11 @@ func TestProvenanceBinaryAndSeal(t *testing.T) {
 	if pr := ts.binaryProblem(); pr == nil || pr.Scope != "binary" || !strings.Contains(pr.Fix, "restart") {
 		t.Fatalf("changed binary: %+v", pr)
 	}
+	// A newer Barnraise the daemon will restart on is accepted.
+	(&Service{trust: ts}).AcceptInstalledBinary()
+	if pr := ts.binaryProblem(); pr != nil {
+		t.Fatalf("accepted binary: %+v", pr)
+	}
 	_ = os.Remove(bin)
 	if pr := ts.binaryProblem(); pr == nil || !strings.HasPrefix(pr.Changes[0].Got, "unreadable") {
 		t.Fatalf("removed binary: %+v", pr)

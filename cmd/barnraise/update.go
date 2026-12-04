@@ -60,6 +60,9 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 		// the daemon restarts on it once nothing is in flight, instead of a
 		// restart by hand stopping the checks and sessions running.
 		if v := installedNewer(); v != "" {
+			// This daemon read the version of the new binary and will
+			// restart on it: it is not a change made behind Barnraise.
+			d.svc.AcceptInstalledBinary()
 			if n := d.svc.WorkInFlight(); n > 0 {
 				if draining.IsZero() {
 					draining = time.Now()
