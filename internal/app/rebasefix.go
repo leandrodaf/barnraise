@@ -278,6 +278,21 @@ func openMainRepair(list []*domain.Item, items map[string]*domain.Item, title st
 	return ""
 }
 
+// refutedMainRepair names a repair of check opened for item and closed as
+// obsolete: its analyst found main green, so the item's red is its own.
+func (s *Service) refutedMainRepair(p *Project, item, check string) string {
+	title := mainRepairTitle(check)
+	seen := "it failed on " + item + " and"
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, r := range p.state.ItemList() {
+		if r.Title == title && r.Status == domain.StatusClosed && r.ClosedReason == "obsolete" && strings.Contains(r.Body, seen) {
+			return r.ID
+		}
+	}
+	return ""
+}
+
 // repairsMainItself reports whether it is the open item the repair of check
 // was handed to (closed as its duplicate): its check failing is its own work
 // not done yet. It waited for itself instead (nobira I-73, held "until I-73

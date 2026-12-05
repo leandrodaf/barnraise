@@ -132,6 +132,34 @@ func TestFailsOnBranchPassesOnMain(t *testing.T) {
 	}
 }
 
+// Main red for another reason (nobira I-124: lint-web on main, a test of the
+// branch's own on the branch) leaves the branch's failure to the item.
+func TestMainRedOtherwiseIsTheItems(t *testing.T) {
+	dir, mainDir := t.TempDir(), t.TempDir()
+	r := newRunner(t, Options{MainDir: func(ports.CheckSpec) (string, func()) { return mainDir, nil }})
+	s := spec(dir, `if [ "$BARNRAISE_MAIN" = 1 ]; then echo "src/App.tsx: cresceu para 335 linhas"; echo "FAIL (×1)"; else echo "--- FAIL: TestRelogio (1.30s)"; echo "FAIL (×2)"; fi; exit 1`)
+	s.Def.FlakyRetries = 2
+	res, _, err := r.Run(context.Background(), s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Passed || res.MainRed {
+		t.Fatalf("the branch's own failure must be the item's: %+v", res)
+	}
+	if !strings.Contains(res.Summary, "--- FAIL: TestRelogio") || strings.Contains(res.Summary, "red on main too") {
+		t.Fatalf("summary = %q", res.Summary)
+	}
+
+	// The same failure on main is main's.
+	dir2, mainDir2 := t.TempDir(), t.TempDir()
+	r2 := newRunner(t, Options{MainDir: func(ports.CheckSpec) (string, func()) { return mainDir2, nil }})
+	s2 := spec(dir2, `echo "--- FAIL: TestRelogio (1.$RANDOM s)"; exit 1`)
+	s2.Def.FlakyRetries = 2
+	if res, _, err = r2.Run(context.Background(), s2); err != nil || !res.MainRed {
+		t.Fatalf("alike on main: %+v %v", res, err)
+	}
+}
+
 // Red on the branch and on main: not the item's fault, and not verified
 // either. It neither passes nor counts as a flake; the caller holds the item.
 func TestFailsOnBothIsRedOnMain(t *testing.T) {

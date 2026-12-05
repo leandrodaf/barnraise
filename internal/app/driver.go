@@ -692,6 +692,15 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 		return nil // results come through ReportCheck
 	}
 	if mainRed != "" && !isMainRepair(it, mainRed) && !s.repairsMainItself(p, it, mainRed) {
+		// The repair of main was already looked at for this very item and
+		// closed as obsolete: main passes that check, the red is the
+		// branch's. Opening one more repair loops (nobira I-124 opened 24,
+		// each closed by its analyst saying so); the item's agent gets it.
+		if refuted := s.refutedMainRepair(p, it.ID, mainRed); refuted != "" {
+			_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",
+				Reason: fmt.Sprintf("check %s failed. %s found main passing it, so the failure is this branch's own: fix it here.\n%s", mainRed, refuted, redSummary)})
+			return err
+		}
 		// Sending the item back would have an agent "fix" code that is not
 		// wrong; passing it would let anything through. One item repairs
 		// the check on main, and this one waits for it: nobody is asked.

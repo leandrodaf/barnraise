@@ -97,6 +97,36 @@ func TestCheckRedOnMainWaitsForOneRepair(t *testing.T) {
 	}
 }
 
+// A repair of main its analyst closed as obsolete (main passes the check)
+// hands the red back to the item instead of opening another repair: nobira
+// I-124 opened 24, each closed saying the failure was I-124's own.
+func TestRefutedMainRepairGoesBackToTheItem(t *testing.T) {
+	e := newEnv(t)
+	e.checks.Script("main", testkit.CheckOutcome{Passed: false, MainRed: true, Summary: "red on main too: --- FAIL: TestRelogio"})
+	it := e.atCheck("branch-only failure")
+	e.drive(it.ID)
+	repair := e.item(it.ID).Deps[0]
+	if _, err := e.svc.CloseItem(e.ctx, "demo", Owner("o"), repair, "obsolete", "", "main passes it; the failure is the item's"); err != nil {
+		t.Fatal(err)
+	}
+	e.drive(it.ID)
+	e.drive(it.ID)
+	got := e.item(it.ID)
+	if len(got.Rework) == 0 || !strings.Contains(got.Rework[len(got.Rework)-1].Reason, "this branch's own") {
+		t.Fatalf("not sent back to the item: %+v", got.Rework)
+	}
+	n := 0
+	p, _ := e.svc.Project("demo")
+	for _, x := range p.Snapshot().Items {
+		if x.Title == mainRepairTitle("main") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d repair items, want 1", n)
+	}
+}
+
 // An item waiting for the repair of a check red on main does not run the
 // check again until the repair lands: it ran it on the branch and on main
 // every two minutes meanwhile.

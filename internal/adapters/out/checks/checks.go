@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/leandrodaf/barnraise/internal/adapters/out/execx"
 	"github.com/leandrodaf/barnraise/internal/adapters/out/outfilter"
@@ -226,7 +227,7 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 		runs = min(def.FlakyRetries, MaxFlakyRuns)
 	}
 	var branch, main []bool
-	var last, firstFail runOutcome
+	var last, firstFail, mainOut runOutcome
 	var total time.Duration
 
 	prevFail := ""
@@ -281,6 +282,7 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 		if ran {
 			total += out.duration
 			main = append(main, out.passed)
+			mainOut = out
 		}
 	}
 	passed, flaky := domain.FlakyVerdict(branch, main)
@@ -297,6 +299,14 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 	}
 	if res.MainRed {
 		res.Summary = fmt.Sprintf("red on main too: branch %s, main %s\n%s", runsText(branch), runsText(main), report.summary)
+		// Main red for another reason says nothing about the branch's own
+		// failures: a test that fails only on the branch is the item's
+		// (nobira I-124: main was red on lint-web, the branch on a test of
+		// its own, and 24 'repair main' items were opened for it).
+		if own := onlyOnBranch(last.summary, mainOut); len(own) > 0 {
+			res.MainRed = false
+			res.Summary = fmt.Sprintf("main is red too, but not with these failures, which come from this branch:\n%s\n\n%s", strings.Join(own, "\n"), last.summary)
+		}
 	}
 	if !passed && !res.MainRed {
 		if note := changingFailures(failedRuns, main); note != "" {
@@ -496,6 +506,43 @@ func failureSignature(summary string) string {
 	}
 	slices.Sort(lines)
 	return strings.Join(slices.Compact(lines), "\n")
+}
+
+// onlyOnBranch: the failure lines of the branch's summary that main's run
+// did not print (in its summary or its log), digits aside. Empty when the
+// branch named no failure or main failed the same way.
+func onlyOnBranch(branchSummary string, main runOutcome) []string {
+	mainText := main.summary
+	if main.logPath != "" {
+		if b, err := readHead(main.logPath, 64<<20); err == nil {
+			mainText += "\n" + string(b)
+		}
+	}
+	mainText = digitsRe.ReplaceAllString(mainText, "#")
+	var own []string
+	for l := range strings.SplitSeq(branchSummary, "\n") {
+		t := strings.TrimSpace(l)
+		if !failLineRe.MatchString(t) || !namesSomething(failLineRe.ReplaceAllString(t, "")) {
+			continue // "FAIL" or "FAIL (×2)" names no test
+		}
+		if !strings.Contains(mainText, digitsRe.ReplaceAllString(t, "#")) && !slices.Contains(own, t) {
+			own = append(own, t)
+		}
+	}
+	return own
+}
+
+func namesSomething(s string) bool {
+	return strings.IndexFunc(s, unicode.IsLetter) >= 0
+}
+
+func readHead(path string, n int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, n))
 }
 
 // changingFailures says, when the branch failed every run but not the same
